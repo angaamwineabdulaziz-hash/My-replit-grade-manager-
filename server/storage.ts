@@ -1,9 +1,11 @@
-import { db } from "./db";
 import {
   students,
+  schoolSettings,
   type InsertStudent,
   type Student,
-  type Subject
+  type Subject,
+  type SchoolSettings,
+  type InsertSchoolSettings
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
