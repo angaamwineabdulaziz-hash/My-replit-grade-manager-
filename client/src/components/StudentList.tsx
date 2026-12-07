@@ -721,16 +721,16 @@ export function StudentList({ className }: StudentListProps) {
                           bold: true
                         }),
                         new TextRun({
-                          text: `\nClass Position: ${student.position}`,
-                          break: 1,
-                          bold: true
-                        })
-                      ],
-                      spacing: {
-                        before: 200,
-                        after: 200
-                      }
-                    })
+  text: `\nClass Position: ${student.position}`,
+  break: 1,
+  bold: true
+})
+],
+spacing: {
+  before: 200,
+  after: 200
+},
+})
                   ]
                 })
               ]
