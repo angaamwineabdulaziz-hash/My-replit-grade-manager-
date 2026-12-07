@@ -702,7 +702,7 @@ export function StudentList({ className }: StudentListProps) {
 
                           if (confirmed) {
                             deleteStudent.mutate(student.id);
-                     })
+                     }}
                   ]
                 }),
 
