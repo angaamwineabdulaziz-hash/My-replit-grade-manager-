@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getStudents(): Promise<Student[]>;
+  getStudentsByClass(className: string): Promise<Student[]>;
   createStudent(student: InsertStudent): Promise<Student>;
   deleteStudent(id: number): Promise<void>;
   updateStudent(id: number, student: InsertStudent): Promise<Student>;
@@ -24,17 +25,8 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
 
-  async getStudents(): Promise<Student[]> {
-    const results = await db.select().from(students);
-
-    return results.map(s => ({
-      ...s,
-      subjects: JSON.parse(s.subjects) as Subject[]
-    }));
-  }
-
-  async createStudent(student: InsertStudent): Promise<Student> {
-    const validSubjects = student.subjects.filter(
+  private calculateResults(subjects: Subject[]) {
+    const validSubjects = subjects.filter(
       s => s.grade !== "—"
     );
 
@@ -48,9 +40,37 @@ export class DatabaseStorage implements IStorage {
         ? (totalScore / validSubjects.length).toFixed(2)
         : "0.00";
 
+    return { totalScore, averageScore };
+  }
+
+  private formatStudent(student: any): Student {
+    return {
+      ...student,
+      subjects: JSON.parse(student.subjects) as Subject[]
+    };
+  }
+
+  async getStudents(): Promise<Student[]> {
+    const results = await db.select().from(students);
+    return results.map(s => this.formatStudent(s));
+  }
+
+  async getStudentsByClass(className: string): Promise<Student[]> {
+    const results = await db.select()
+      .from(students)
+      .where(eq(students.className, className));
+
+    return results.map(s => this.formatStudent(s));
+  }
+
+  async createStudent(student: InsertStudent): Promise<Student> {
+    const { totalScore, averageScore } =
+      this.calculateResults(student.subjects);
+
     const [created] = await db.insert(students)
       .values({
         name: student.name,
+        className: student.className ?? null,
         subjects: JSON.stringify(student.subjects),
         totalScore,
         averageScore,
@@ -59,10 +79,7 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
 
-    return {
-      ...created,
-      subjects: JSON.parse(created.subjects) as Subject[]
-    };
+    return this.formatStudent(created);
   }
 
   async deleteStudent(id: number): Promise<void> {
@@ -74,23 +91,13 @@ export class DatabaseStorage implements IStorage {
     id: number,
     student: InsertStudent
   ): Promise<Student> {
-    const validSubjects = student.subjects.filter(
-      s => s.grade !== "—"
-    );
-
-    const totalScore = validSubjects.reduce(
-      (acc, s) => acc + s.finalScore,
-      0
-    );
-
-    const averageScore =
-      validSubjects.length > 0
-        ? (totalScore / validSubjects.length).toFixed(2)
-        : "0.00";
+    const { totalScore, averageScore } =
+      this.calculateResults(student.subjects);
 
     const [updated] = await db.update(students)
       .set({
         name: student.name,
+        className: student.className ?? null,
         subjects: JSON.stringify(student.subjects),
         totalScore,
         averageScore
@@ -102,10 +109,7 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Student not found");
     }
 
-    return {
-      ...updated,
-      subjects: JSON.parse(updated.subjects) as Subject[]
-    };
+    return this.formatStudent(updated);
   }
 
   async getSchoolSettings(): Promise<SchoolSettings | undefined> {
