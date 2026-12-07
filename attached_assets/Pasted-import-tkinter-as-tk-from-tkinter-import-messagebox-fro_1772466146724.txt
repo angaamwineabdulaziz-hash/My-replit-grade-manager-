@@ -1,0 +1,105 @@
+import tkinter as tk
+from tkinter import messagebox
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+
+# Function to calculate grade and position
+def calculate_grade():
+    try:
+        # Input: Collect names and scores
+        name = entry_name.get()
+        score = int(entry_score.get())
+
+        # Validate score
+        if score < 0 or score > 100:
+            messagebox.showerror("Error", "Score must be between 0 and 100")
+            return
+
+        # Determine grade
+        if score >= 90:
+            grade = 1
+            remark = "Highest"
+        elif score >= 80:
+            grade = 2
+            remark = "Higher"
+        elif score >= 70:
+            grade = 3
+            remark = "High"
+        elif score >= 60:
+            grade = 4
+            remark = "High Average"
+        elif score >= 55:
+            grade = 5
+            remark = "Average"
+        elif score >= 50:
+            grade = 6
+            remark = "Low Average"
+        elif score >= 40:
+            grade = 7
+            remark = "Low"
+        elif score >= 35:
+            grade = 8
+            remark = "Lower"
+        else:
+            grade = 9
+            remark = "Lowest"
+
+        # Store student info for later use (for PDF)
+        student_info.append((name, score, grade, remark))
+
+        # Display results in the app
+        listbox.insert(tk.END, f"{name} --> Score: {score} --> Grade: {grade} --> {remark}")
+        
+    except ValueError:
+        messagebox.showerror("Error", "Please enter a valid number for the score")
+
+# Function to generate PDF
+def generate_pdf():
+    # Create PDF file
+    pdf = canvas.Canvas("student_results.pdf", pagesize=letter)
+    pdf.setFont("Helvetica", 12)
+    
+    # Title
+    pdf.drawString(250, 750, "Student Grading Results")
+
+    # Add each student's details to the PDF
+    y_position = 700
+    for i, student in enumerate(student_info):
+        name, score, grade, remark = student
+        text = f"Position: {i + 1} | {name} --> Score: {score} --> Grade: {grade} --> {remark}"
+        pdf.drawString(100, y_position, text)
+        y_position -= 20
+    
+    # Save PDF
+    pdf.save()
+    messagebox.showinfo("Success", "PDF generated successfully!")
+
+# Create main window
+root = tk.Tk()
+root.title("Student Grading App")
+
+# List to hold student information
+student_info = []
+
+# Name label and entry
+tk.Label(root, text="Student Name:").grid(row=0, column=0, padx=10, pady=10)
+entry_name = tk.Entry(root)
+entry_name.grid(row=0, column=1, padx=10, pady=10)
+
+# Score label and entry
+tk.Label(root, text="Score (0-100):").grid(row=1, column=0, padx=10, pady=10)
+entry_score = tk.Entry(root)
+entry_score.grid(row=1, column=1, padx=10, pady=10)
+
+# Submit button
+tk.Button(root, text="Calculate Grade", command=calculate_grade).grid(row=2, column=0, columnspan=2, pady=20)
+
+# Listbox to display results
+listbox = tk.Listbox(root, width=50, height=10)
+listbox.grid(row=3, column=0, columnspan=2, padx=10, pady=10)
+
+# Button to generate PDF
+tk.Button(root, text="Generate PDF", command=generate_pdf).grid(row=4, column=0, columnspan=2, pady=20)
+
+# Run the app
+root.mainloop()

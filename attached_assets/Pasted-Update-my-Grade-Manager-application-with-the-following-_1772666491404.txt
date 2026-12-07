@@ -1,0 +1,69 @@
+Update my Grade Manager application with the following professional and user-friendly enhancements:
+1. Academic Year & Term Input
+Instead of auto-generating term and academic year, provide input fields at the start of the session:
+Term (dropdown: Term 1, Term 2, Term 3)
+Academic Year (text input, e.g., 2025/2026)
+Store these inputs and include them in all generated Word reports for every student.
+2. Subjects and Input Fields Visibility
+Predefined subject list (all students must have the same subjects):
+English Language
+Mathematics
+Integrated Science
+Social Studies
+ICT
+RME
+French
+Creative Arts & Design
+Career Technology
+Arabic
+Ensure all subject names and input fields are fully visible and not hidden behind any interface element.
+Fix stacking order / z-index so subject labels and input boxes are on top of any overlays.
+Ensure mobile responsiveness: scrollable if needed, spacing and alignment clean.
+Add placeholder text for each input box (e.g., “Enter Mathematics score”).
+3. Score Calculation
+For each subject:
+Final Score = (Class Score × 0.30) + (Exam Score × 0.70)
+PDF/Word must display only final scores, not raw inputs.
+Total & Average:
+Average = Total across all subjects (used for ranking)
+Total BECE Score (informative, for reporting):
+Core 4 subjects: English, Mathematics, Integrated Science, Social Studies
+Best 2 electives from remaining 6 subjects (ICT, RME, French, Creative Arts, Career Tech, Arabic)
+Display in report but do NOT use it for ranking
+4. Ranking
+Collect all students’ data first
+Calculate average across all subjects
+Sort descending by average
+Assign class positions correctly (handle ties)
+Only generate Word reports after ranking is complete
+5. Word Report Layout
+Use python-docx library
+Each student gets one Word document: StudentName_Report.docx
+Include:
+School Name, Term, Academic Year
+Student Name, Class/Grade, Admission/Roll Number (optional)
+Table: Subject | Final Score
+Total BECE Score (core + best 2 electives)
+Average, Grade, Position, Remark
+Signature lines for Class Teacher & Headteacher
+Clean, readable, professional layout
+Colorful, student-friendly design:
+Header: gradient soft blue
+Table header row: light cream or blue background
+Alternate row colors: light gray & white
+Highlight BECE total in soft green
+Font: Bold for headers, Italic for student info & remarks
+Optional: school emblem watermark, ribbon/banner across top
+6. Generate All Reports Button
+Clicking the button should:
+Loop through all students
+Generate individual Word reports for each student
+Assign unique filenames (StudentName_Report.docx)
+Optionally bundle all reports into one ZIP file for download
+Ensure button works every time it is clicked and does not stop after first student
+7. UX & Mobile Friendliness
+All inputs and labels visible and scrollable
+Active field highlighted
+Proper spacing between subject names and input boxes
+Mobile-friendly layout
+Do not change existing grading, ranking, or BECE logic — only improve interface, Word generation, and bulk report generation
