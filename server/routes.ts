@@ -5,6 +5,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 
+const validClasses = ["Basic 7", "Basic 8", "Basic 9"];
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -23,10 +25,38 @@ export async function registerRoutes(
     }
   });
 
+  // GET STUDENTS BY CLASS
+  app.get(api.students.byClass.path, async (req, res) => {
+    try {
+      const className = req.params.className;
+
+      if (!validClasses.includes(className)) {
+        return res.status(400).json({
+          message: "Invalid class selected"
+        });
+      }
+
+      const students = await storage.getStudentsByClass(className);
+      res.json(students);
+    } catch (err) {
+      console.error("Class student retrieval error:", err);
+      res.status(500).json({
+        message: "Unable to retrieve students for this class"
+      });
+    }
+  });
+
   // CREATE STUDENT
   app.post(api.students.create.path, async (req, res) => {
     try {
       const input = api.students.create.input.parse(req.body);
+
+      if (!input.className || !validClasses.includes(input.className)) {
+        return res.status(400).json({
+          message: "Please select a valid class"
+        });
+      }
+
       const student = await storage.createStudent(input);
       res.status(201).json(student);
     } catch (err) {
@@ -78,6 +108,13 @@ export async function registerRoutes(
       }
 
       const input = api.students.update.input.parse(req.body);
+
+      if (!input.className || !validClasses.includes(input.className)) {
+        return res.status(400).json({
+          message: "Please select a valid class"
+        });
+      }
+
       const student = await storage.updateStudent(id, input);
       res.json(student);
     } catch (err) {
