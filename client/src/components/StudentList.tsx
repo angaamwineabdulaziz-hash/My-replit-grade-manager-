@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 
 import { Button } from "@/components/ui/button";
+
 import {
   Trash2,
   Users,
@@ -56,10 +57,65 @@ interface StudentListProps {
   className: string;
 }
 
+function calculateBECE(subjects: any[]) {
+  const cores = [
+    "English Language",
+    "Mathematics",
+    "Integrated Science",
+    "Social Studies"
+  ];
+
+  const coreScores = subjects
+    .filter(s => cores.includes(s.name) && s.grade !== "—")
+    .map(s => Number(s.grade));
+
+  const electives = subjects
+    .filter(s => !cores.includes(s.name) && s.grade !== "—")
+    .sort((a, b) => Number(a.grade) - Number(b.grade))
+    .slice(0, 2)
+    .map(s => Number(s.grade));
+
+  if (coreScores.length < 4 || electives.length < 2) {
+    return "N/A";
+  }
+
+  return coreScores.reduce((a, b) => a + b, 0) +
+    electives.reduce((a, b) => a + b, 0);
+}
+
+function rankStudents<T extends { averageScore: string | number }>(
+  students: T[]
+) {
+  const sorted = [...students].sort(
+    (a, b) => Number(b.averageScore) - Number(a.averageScore)
+  );
+
+  let previousAverage = -1;
+  let position = 0;
+
+  return sorted.map((student, index) => {
+    const average = Number(student.averageScore);
+
+    if (average !== previousAverage) {
+      position = index + 1;
+    }
+
+    previousAverage = average;
+
+    return { ...student, position };
+  });
+}
+
 export function StudentList({ className }: StudentListProps) {
-  const { data: students, isLoading, isError } = useStudents(className);
+  const {
+    data: students,
+    isLoading,
+    isError
+  } = useStudents(className);
+
   const { data: settings } = useSchoolSettings();
   const deleteStudent = useDeleteStudent();
+
   const [generating, setGenerating] = useState(false);
 
   const generateWordReports = async () => {
@@ -68,63 +124,29 @@ export function StudentList({ className }: StudentListProps) {
     setGenerating(true);
 
     try {
-      const sortedStudents = [...students].sort(
-        (a, b) => Number(b.averageScore) - Number(a.averageScore)
-      );
+      const studentsWithPos = rankStudents(students);
 
-      let lastAvg = -1;
-      let lastPos = 0;
+      const subjectPositions: Record<
+        string,
+        Record<number, number>
+      > = {};
 
-      const studentsWithPos = sortedStudents.map((student, index) => {
-        const average = Number(student.averageScore);
-
-        if (average !== lastAvg) {
-          lastPos = index + 1;
-        }
-
-        lastAvg = average;
-
-        return { ...student, position: lastPos };
-      });
-
-      const calculateBECE = (subjects: any[]) => {
-        const cores = [
-          "English Language",
-          "Mathematics",
-          "Integrated Science",
-          "Social Studies"
-        ];
-
-        const coreScores = subjects
-          .filter(s => cores.includes(s.name) && s.grade !== "—")
-          .map(s => Number(s.grade));
-
-        const electives = subjects
-          .filter(s => !cores.includes(s.name) && s.grade !== "—")
-          .sort((a, b) => Number(a.grade) - Number(b.grade))
-          .slice(0, 2)
-          .map(s => Number(s.grade));
-
-        if (coreScores.length < 4) return "N/A";
-
-        return coreScores.reduce((a, b) => a + b, 0) +
-          electives.reduce((a, b) => a + b, 0);
-      };
-
-      const subjectPositions: Record<string, Record<number, number>> = {};
-      const subjectNames = studentsWithPos[0]?.subjects.map(s => s.name) || [];
+      const subjectNames =
+        studentsWithPos[0]?.subjects.map(s => s.name) || [];
 
       subjectNames.forEach(subjectName => {
         const scores = studentsWithPos
           .map(student => ({
             id: student.id,
             score:
-              student.subjects.find(s => s.name === subjectName)?.finalScore || 0
+              student.subjects.find(s => s.name === subjectName)
+                ?.finalScore || 0
           }))
           .sort((a, b) => b.score - a.score);
 
         let previousScore = -1;
         let position = 0;
+
         const positions: Record<number, number> = {};
 
         scores.forEach((item, index) => {
@@ -140,13 +162,14 @@ export function StudentList({ className }: StudentListProps) {
       });
 
       for (const student of studentsWithPos) {
-        const beceScore = calculateBECE(student.subjects);
-
         let logoImage: ImageRun | null = null;
 
         if (settings?.logo) {
           try {
-            const base64Data = settings.logo.split(",")[1];
+            const base64Data = settings.logo.includes(",")
+              ? settings.logo.split(",")[1]
+              : settings.logo;
+
             const binaryString = atob(base64Data);
             const bytes = new Uint8Array(binaryString.length);
 
@@ -156,10 +179,13 @@ export function StudentList({ className }: StudentListProps) {
 
             logoImage = new ImageRun({
               data: bytes,
-              transformation: { width: 80, height: 80 }
+              transformation: {
+                width: 80,
+                height: 80
+              }
             });
           } catch (error) {
-            console.error("Failed to process school logo", error);
+            console.error("Failed to process school logo:", error);
           }
         }
 
@@ -178,7 +204,11 @@ export function StudentList({ className }: StudentListProps) {
                 children: [
                   new Paragraph({
                     children: [
-                      new TextRun({ text, bold: true, size: 18 })
+                      new TextRun({
+                        text,
+                        bold: true,
+                        size: 18
+                      })
                     ],
                     alignment: AlignmentType.CENTER
                   })
@@ -197,13 +227,17 @@ export function StudentList({ className }: StudentListProps) {
 
             const cells = [
               subject.name,
-              isBlank ? "—" : subject.classScore.toFixed(1),
-              isBlank ? "—" : (subject.examScore * 0.7).toFixed(1),
-              isBlank ? "—" : subject.finalScore.toString(),
+              isBlank ? "—" : Number(subject.classScore).toFixed(1),
+              isBlank
+                ? "—"
+                : (Number(subject.examScore) * 0.7).toFixed(1),
+              isBlank ? "—" : String(subject.finalScore),
               subject.grade,
               isBlank
                 ? "—"
-                : String(subjectPositions[subject.name]?.[student.id] ?? "—"),
+                : String(
+                    subjectPositions[subject.name]?.[student.id] ?? "—"
+                  ),
               subject.remark
             ];
 
@@ -213,7 +247,10 @@ export function StudentList({ className }: StudentListProps) {
                   children: [
                     new Paragraph({
                       children: [
-                        new TextRun({ text: value, size: 18 })
+                        new TextRun({
+                          text: String(value),
+                          size: 18
+                        })
                       ],
                       alignment:
                         cellIndex === 0 || cellIndex === 6
@@ -223,13 +260,203 @@ export function StudentList({ className }: StudentListProps) {
                   ],
                   shading:
                     index % 2 === 0
-                      ? { fill: "F5F5F5", type: ShadingType.CLEAR }
+                      ? {
+                          fill: "F5F5F5",
+                          type: ShadingType.CLEAR
+                        }
                       : undefined
                 })
               )
             });
           })
         ];
+
+        const noBorders = {
+          top: { style: BorderStyle.NONE },
+          bottom: { style: BorderStyle.NONE },
+          left: { style: BorderStyle.NONE },
+          right: { style: BorderStyle.NONE },
+          insideHorizontal: { style: BorderStyle.NONE },
+          insideVertical: { style: BorderStyle.NONE }
+        };
+
+        const headerTable = new DocxTable({
+          width: {
+            size: 100,
+            type: WidthType.PERCENTAGE
+          },
+          borders: noBorders,
+          rows: [
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  width: {
+                    size: 20,
+                    type: WidthType.PERCENTAGE
+                  },
+                  children: logoImage
+                    ? [
+                        new Paragraph({
+                          children: [logoImage],
+                          alignment: AlignmentType.LEFT
+                        })
+                      ]
+                    : []
+                }),
+
+                new DocxTableCell({
+                  width: {
+                    size: 80,
+                    type: WidthType.PERCENTAGE
+                  },
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: settings?.schoolName || "SCHOOL NAME",
+                          bold: true,
+                          size: 36
+                        })
+                      ],
+                      alignment: AlignmentType.CENTER
+                    }),
+
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: "Term Report Card",
+                          bold: true,
+                          size: 24
+                        })
+                      ],
+                      alignment: AlignmentType.CENTER
+                    }),
+
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: `Academic Year: ${settings?.academicYear || "______"}`,
+                          size: 20
+                        })
+                      ],
+                      alignment: AlignmentType.CENTER
+                    }),
+
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: `Term: ${settings?.term || "______"}`,
+                          size: 20
+                        })
+                      ],
+                      alignment: AlignmentType.CENTER
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        });
+
+        const summaryTable = new DocxTable({
+          width: {
+            size: 100,
+            type: WidthType.PERCENTAGE
+          },
+          borders: noBorders,
+          rows: [
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  shading: {
+                    fill: "E8F5E9",
+                    type: ShadingType.CLEAR
+                  },
+                  children: [
+                    new Paragraph({
+                      children: [
+                        new TextRun({
+                          text: `Total Final Score: ${student.totalScore}`,
+                          bold: true
+                        }),
+                        new TextRun({
+                          text: `\nAverage: ${student.averageScore}`,
+                          break: 1
+                        }),
+                        new TextRun({
+                          text: `\nTotal BECE Score (Best 6): ${calculateBECE(student.subjects)}`,
+                          break: 1,
+                          bold: true
+                        }),
+                        new TextRun({
+                          text: `\nClass Position: ${student.position}`,
+                          break: 1,
+                          bold: true
+                        })
+                      ],
+                      spacing: {
+                        before: 200,
+                        after: 200
+                      }
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        });
+
+        const signatureTable = new DocxTable({
+          width: {
+            size: 100,
+            type: WidthType.PERCENTAGE
+          },
+          borders: noBorders,
+          rows: [
+            new DocxTableRow({
+              children: [
+                new DocxTableCell({
+                  children: [
+                    new Paragraph({
+                      border: {
+                        top: {
+                          style: BorderStyle.SINGLE,
+                          size: 1
+                        }
+                      },
+                      children: [
+                        new TextRun("Class Teacher Signature")
+                      ],
+                      spacing: {
+                        before: 100
+                      }
+                    })
+                  ]
+                }),
+
+                new DocxTableCell({
+                  children: [
+                    new Paragraph({
+                      border: {
+                        top: {
+                          style: BorderStyle.SINGLE,
+                          size: 1
+                        }
+                      },
+                      children: [
+                        new TextRun("Headteacher Signature")
+                      ],
+                      alignment: AlignmentType.RIGHT,
+                      spacing: {
+                        before: 100
+                      }
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        });
 
         const doc = new Document({
           sections: [
@@ -247,88 +474,235 @@ export function StudentList({ className }: StudentListProps) {
               },
 
               children: [
+                headerTable,
+
+                new Paragraph({
+                  text: "",
+                  spacing: {
+                    after: 400
+                  }
+                }),
+
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: `Student Name: ${student.name}`,
+                      bold: true
+                    })
+                  ],
+                  spacing: {
+                    after: 200
+                  }
+                }),
+
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: `Class: ${className}`,
+                      bold: true
+                    })
+                  ],
+                  spacing: {
+                    after: 200
+                  }
+                }),
+
                 new DocxTable({
                   width: {
                     size: 100,
                     type: WidthType.PERCENTAGE
                   },
-                  borders: {
-                    top: { style: BorderStyle.NONE },
-                    bottom: { style: BorderStyle.NONE },
-                    left: { style: BorderStyle.NONE },
-                    right: { style: BorderStyle.NONE },
-                    insideHorizontal: { style: BorderStyle.NONE },
-                    insideVertical: { style: BorderStyle.NONE }
-                  },
-                  rows: [
-                    new DocxTableRow({
-                      children: [
-                        new DocxTableCell({
-                          width: {
-                            size: 20,
-                            type: WidthType.PERCENTAGE
-                          },
-                          children: logoImage
-                            ? [
-                                new Paragraph({
-                                  children: [logoImage],
-                                  alignment: AlignmentType.LEFT
-                                })
-                              ]
-                            : []
-                        }),
+                  rows: tableRows
+                }),
 
-                        new DocxTableCell({
-                          width: {
-                            size: 80,
-                            type: WidthType.PERCENTAGE
-                          },
-                          children: [
-                            new Paragraph({
-                              children: [
-                                new TextRun({
-                                  text: settings?.schoolName || "SCHOOL NAME",
-                                  bold: true,
-                                  size: 36
-                                })
-                              ],
-                              alignment: AlignmentType.CENTER
-                            }),
+                summaryTable,
 
-                            new Paragraph({
-                              children: [
-                                new TextRun({
-                                  text: "Term Report Card",
-                                  bold: true,
-                                  size: 24
-                                })
-                              ],
-                              alignment: AlignmentType.CENTER
-                            }),
+                new Paragraph({
+                  text: "",
+                  spacing: {
+                    before: 400,
+                    after: 400
+                  }
+                }),
 
-                            new Paragraph({
-                              children: [
-                                new TextRun({
-                                  text: `Academic Year: ${settings?.academicYear || "______"}`,
-                                  size: 20
-                                })
-                              ],
-                              alignment: AlignmentType.CENTER
-                            }),
+                signatureTable
+              ]
+            }
+          ]
+        });
 
-                            new Paragraph({
-                              children: [
-                                new TextRun({
-                                  text: `Term: ${settings?.term || "______"}`,
-                                  size: 20
-                                })
-                              ],
-                              alignment: AlignmentType.CENTER
-                            })
-                          ]
-                        })
-                      ]
-                    })
+        const blob = await Packer.toBlob(doc);
+
+        saveAs(
+          blob,
+          `${student.name.replace(/\s+/g, "_")}_Report.docx`
+        );
+
+        // Give the browser a moment between downloads.
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    } catch (error) {
+      console.error("Report generation failed:", error);
+      alert("Report generation failed. Please check the browser or Render logs.");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <Skeleton className="mb-2 h-8 w-48" />
+          <Skeleton className="h-4 w-64" />
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {[1, 2, 3].map(i => (
+            <Skeleton
+              key={i}
+              className="h-14 w-full rounded-xl"
+            />
+          ))}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Card className="border-destructive/20 bg-destructive/5">
+        <CardContent className="flex flex-col items-center p-8 text-center">
+          <AlertCircle className="mb-4 h-10 w-10 text-destructive" />
+
+          <h3 className="text-lg font-semibold text-destructive">
+            Failed to load
+          </h3>
+
+          <p className="mt-1 text-sm text-destructive/80">
+            There was a problem retrieving the student registry.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const studentsWithPos = rankStudents(students || []);
+
+  return (
+    <Card className="flex h-full flex-col">
+      <CardHeader className="pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-xl sm:text-2xl">
+              {className} Academic Registry
+            </CardTitle>
+
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ranked by average score. Reports use School Settings.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {students?.length ? (
+              <Button
+                size="sm"
+                onClick={generateWordReports}
+                disabled={generating}
+                className="gap-2"
+              >
+                {generating ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileDown className="h-4 w-4" />
+                )}
+
+                {generating
+                  ? "Generating..."
+                  : "Generate Class Reports"}
+              </Button>
+            ) : null}
+
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-sm font-bold">
+              {students?.length || 0}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex-1 overflow-hidden">
+        {!students?.length ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed bg-muted/20 py-16 text-center">
+            <Users className="mb-4 h-10 w-10 text-muted-foreground" />
+
+            <h3 className="text-xl font-bold">
+              No students in {className}
+            </h3>
+
+            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+              Register students in this class to build its academic registry
+              and generate reports.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border">
+            <Table>
+              <TableHeader className="bg-muted/30">
+                <TableRow>
+                  <TableHead className="w-16 text-center">
+                    Pos
+                  </TableHead>
+
+                  <TableHead>Student Name</TableHead>
+
+                  <TableHead className="w-24 text-right">
+                    Total
+                  </TableHead>
+
+                  <TableHead className="w-24 text-right">
+                    Average
+                  </TableHead>
+
+                  <TableHead className="w-14 text-center">
+                    Action
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {studentsWithPos.map(student => (
+                  <TableRow key={student.id}>
+                    <TableCell className="text-center font-bold text-primary">
+                      {student.position}
+                    </TableCell>
+
+                    <TableCell className="font-medium">
+                      {student.name}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      {student.totalScore}
+                    </TableCell>
+
+                    <TableCell className="text-right font-semibold">
+                      {Number(student.averageScore).toFixed(2)}
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        title="Delete student"
+                        disabled={deleteStudent.isPending}
+                        onClick={() => {
+                          const confirmed = window.confirm(
+                            `Delete ${student.name} from ${className}? This cannot be undone.`
+                          );
+
+                          if (confirmed) {
+                            deleteStudent.mutate(student.id);
+                     })
                   ]
                 }),
 
