@@ -16,6 +16,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
 import {
   Card,
   CardContent,
@@ -102,8 +103,8 @@ export function StudentForm({ className }: StudentFormProps) {
     <Card className="glass-card border-none sm:border-solid">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
-            <GraduationCap className="w-6 h-6 text-primary" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
+            <GraduationCap className="h-6 w-6 text-primary" />
           </div>
 
           <div>
@@ -129,6 +130,7 @@ export function StudentForm({ className }: StudentFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Student Full Name</FormLabel>
+
                   <FormControl>
                     <Input
                       id="student-name"
@@ -138,44 +140,40 @@ export function StudentForm({ className }: StudentFormProps) {
                       {...field}
                     />
                   </FormControl>
+
                   <FormMessage />
                 </FormItem>
               )}
             />
 
             <div className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
-              Class: <strong className="text-foreground">{className}</strong>
+              Class:{" "}
+              <strong className="text-foreground">
+                {className}
+              </strong>
+
               <br />
-              Ten subjects will be added automatically. You can enter their
-              scores later in the class marksheet.
+
+              Ten subjects will be added automatically. You can enter
+              their scores later in the class marksheet.
             </div>
 
             <Button
               type="submit"
-              className="w-full h-11 gap-2"
+              className="h-11 w-full gap-2"
               disabled={
                 createStudent.isPending ||
                 !form.watch("name")?.trim()
               }
             >
               {createStudent.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <UserPlus className="w-4 h-4" />
+                <UserPlus className="h-4 w-4" />
               )}
 
               Add Student
             </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
-  );
-}
-es"
-                )}
-              </Button>
-            </div>
           </form>
         </Form>
       </CardContent>
