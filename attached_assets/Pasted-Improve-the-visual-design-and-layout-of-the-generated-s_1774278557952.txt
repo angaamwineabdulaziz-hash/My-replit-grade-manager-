@@ -1,0 +1,60 @@
+Improve the visual design and layout of the generated student report card to a clean, professional, school-standard format.
+
+Apply the following improvements carefully:
+
+1. SPACING & ALIGNMENT
+- Ensure consistent margins on all sides of the document.
+- Add proper vertical spacing between sections (student info, table, summary, remarks).
+- Increase table row height slightly for better readability.
+- Align all text (labels and values) neatly in columns.
+- Ensure all sections start and end in a straight line (no misalignment).
+
+2. HEADER & BRANDING
+- Keep the green header bar with the school name centered.
+- Ensure both logos (left and right) are equal in size and aligned horizontally.
+- Adjust padding inside the header so text is not too close to edges.
+
+3. WATERMARK (BACKGROUND LOGO)
+- Add the school logo as a faint watermark in the center of the page.
+- Reduce opacity to about 5–10% so it does not interfere with readability.
+- Ensure the watermark stays behind all text and tables.
+
+4. TABLE IMPROVEMENT
+- Ensure all columns are evenly spaced and aligned.
+- Center numeric values (scores, grades, positions).
+- Left-align subject names.
+- Add slight padding inside table cells.
+- Keep header row bold with a consistent background color (green).
+
+5. PROMOTION SECTION
+- Replace "Promoted to: ______" with a highlighted box.
+- Display clearly as:
+  "PROMOTION STATUS: PROMOTED TO [NEXT CLASS]" or "REPEATED"
+- Make this bold and visually distinct.
+
+6. GRADING SYSTEM & BILLS LAYOUT
+- Separate "Grading System" and "Bills for Next Term" into two clear columns.
+- Add spacing between them to avoid crowding.
+- Align both sections properly.
+
+7. SIGNATURE SECTION
+- Format signature area professionally:
+  Head Teacher’s Signature & Stamp        Class Teacher’s Signature
+  __________________________              __________________________
+- Ensure both are aligned and spaced evenly.
+
+8. TYPOGRAPHY CONSISTENCY
+- Use one clean font throughout (e.g., Arial or Calibri).
+- Use bold only for headings.
+- Keep font sizes consistent (no random scaling).
+
+9. COLOR CONSISTENCY
+- Use green for headers.
+- Use yellow only for highlights (aggregate, important sections).
+- Avoid overusing colors.
+
+10. PAGE BALANCE
+- Reduce excessive empty space at the bottom.
+- Adjust layout so content is evenly distributed across the page.
+
+The final output should look like a professionally designed school report card suitable for printing and official use.

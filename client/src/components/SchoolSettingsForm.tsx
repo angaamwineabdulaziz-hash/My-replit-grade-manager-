@@ -28,6 +28,9 @@ export function SchoolSettingsForm() {
       logo: "",
       term: "Term 1",
       academicYear: "",
+      passMark: 50,
+      reopeningDate: "",
+      vacationDate: "",
     },
   });
 
@@ -39,13 +42,24 @@ export function SchoolSettingsForm() {
 
   const onLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        form.setValue("logo", reader.result as string);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 300;
+        const scale = Math.min(MAX / img.width, MAX / img.height, 1);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL("image/png", 0.85);
+        form.setValue("logo", compressed);
       };
-      reader.readAsDataURL(file);
-    }
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
   const onSubmit = (data: InsertSchoolSettings) => {
@@ -128,6 +142,64 @@ export function SchoolSettingsForm() {
                     <FormLabel>Academic Year</FormLabel>
                     <FormControl>
                       <Input placeholder="e.g. 2025/2026" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="passMark"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pass Mark (%)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        placeholder="e.g. 50"
+                        data-testid="input-pass-mark"
+                        {...field}
+                        value={field.value ?? 50}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="vacationDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vacation Date (School Closes)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        data-testid="input-vacation-date"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="reopeningDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reopening Date (Next Term Begins)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        data-testid="input-reopening-date"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

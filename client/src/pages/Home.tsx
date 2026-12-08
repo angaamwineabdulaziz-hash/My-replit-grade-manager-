@@ -1,115 +1,91 @@
-
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { StudentForm } from "@/components/StudentForm";
 import { StudentList } from "@/components/StudentList";
 import { SchoolSettingsForm } from "@/components/SchoolSettingsForm";
-import { ScoreSheet } from "@/components/ScoreSheet";
-import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
+import { useState } from "react";
 
 const CLASSES = ["Basic 7", "Basic 8", "Basic 9"] as const;
-type ScoreMode = "class" | "exam" | "all";
+type ClassName = typeof CLASSES[number];
 
 export default function Home() {
-  const [selectedClass, setSelectedClass] = useState<string>("Basic 7");
-  const [scoreMode, setScoreMode] = useState<ScoreMode>("class");
-
-  const modes: { value: ScoreMode; label: string }[] = [
-    { value: "class", label: "Class Scores" },
-    { value: "exam", label: "Exam Scores" },
-    { value: "all", label: "All Scores" }
-  ];
+  const [selectedClass, setSelectedClass] = useState<ClassName>("Basic 7");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.04] via-background to-background px-3 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto w-full max-w-[1500px] space-y-6">
-        <motion.header
-          initial={{ opacity: 0, y: -15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="space-y-2"
-        >
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Student Grade Manager
-          </h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Register students, enter assessment scores and generate professional
-            Word report cards.
-          </p>
-        </motion.header>
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.03] via-background to-background pt-6 pb-16 px-3 sm:px-6 lg:px-8 flex flex-col items-center">
 
-        <SchoolSettingsForm />
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-7xl mb-4 sm:mb-6 text-center"
+      >
+        <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground">
+          Student Grade Manager
+        </h1>
+        <p className="mt-2 text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+          Enter scores directly in the table. Reports calculate and rank automatically.
+        </p>
+      </motion.div>
 
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-xl font-bold">Class Workspace</h2>
-            <p className="text-sm text-muted-foreground">
-              Select a class to manage its students and academic records.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {CLASSES.map(className => (
-              <Button
-                key={className}
-                type="button"
-                variant={selectedClass === className ? "default" : "outline"}
-                className="h-12 text-sm sm:text-base"
-                onClick={() => setSelectedClass(className)}
+      {/* Class Selector + Settings toggle */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+        className="w-full max-w-7xl mb-4"
+      >
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="text-sm font-medium text-muted-foreground mr-1 hidden sm:inline">Class:</span>
+            {CLASSES.map((cls) => (
+              <button
+                key={cls}
+                data-testid={`tab-class-${cls.replace(" ", "-").toLowerCase()}`}
+                onClick={() => setSelectedClass(cls)}
+                className={`
+                  px-5 py-2.5 rounded-xl text-sm sm:text-base font-semibold transition-all duration-200 border-2
+                  ${selectedClass === cls
+                    ? "bg-primary text-primary-foreground border-primary shadow-md scale-105"
+                    : "bg-background text-foreground border-border hover:border-primary/50 hover:bg-primary/5"
+                  }
+                `}
               >
-                {className}
-              </Button>
+                {cls}
+              </button>
             ))}
           </div>
-        </section>
+          <button
+            data-testid="button-toggle-settings"
+            onClick={() => setSettingsOpen((v) => !v)}
+            className="text-sm font-medium px-4 py-2 rounded-xl border-2 border-border hover:border-primary/50 hover:bg-primary/5 transition-all"
+          >
+            {settingsOpen ? "Hide School Settings" : "School Settings"}
+          </button>
+        </div>
+      </motion.div>
 
-        <section className="rounded-xl border bg-card p-3 sm:p-5 space-y-4">
-          <div>
-            <h2 className="text-xl font-bold">{selectedClass}</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage the class register and enter student scores below.
-            </p>
-          </div>
+      {/* Optional Settings panel */}
+      {settingsOpen && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="w-full max-w-7xl mb-6"
+        >
+          <SchoolSettingsForm />
+        </motion.div>
+      )}
 
-          <StudentForm className={selectedClass} />
+      {/* Spreadsheet — full width */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
+        className="w-full max-w-7xl"
+      >
+        <StudentList selectedClass={selectedClass} />
+      </motion.div>
 
-          <div className="space-y-3">
-            <div>
-              <h3 className="font-semibold">Score Entry</h3>
-              <p className="text-sm text-muted-foreground">
-                Choose which scores you want to enter or review.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {modes.map(mode => (
-                <Button
-                  key={mode.value}
-                  type="button"
-                  size="sm"
-                  variant={scoreMode === mode.value ? "default" : "outline"}
-                  className="min-h-10 whitespace-normal px-2 text-xs sm:text-sm"
-                  onClick={() => setScoreMode(mode.value)}
-                >
-                  {mode.label}
-                </Button>
-              ))}
-            </div>
-
-            <ScoreSheet
-              className={selectedClass}
-              mode={scoreMode}
-            />
-          </div>
-        </section>
-
-        <section>
-          <StudentList className={selectedClass} />
-        </section>
-
-        <footer className="py-4 text-center text-xs text-muted-foreground">
-          Student Grade Manager · Academic Records and Report Generation
-        </footer>
-      </div>
-    </main>
+    </div>
   );
 }

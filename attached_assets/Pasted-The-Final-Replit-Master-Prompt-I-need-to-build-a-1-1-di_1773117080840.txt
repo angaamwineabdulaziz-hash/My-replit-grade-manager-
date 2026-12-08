@@ -1,0 +1,30 @@
+The Final Replit Master Prompt
+​"I need to build a 1:1 digital replica of an official academic terminal report. Please create a web-based template using HTML and CSS with the following exact specifications:
+​1. The Official Header (Centered at the top):
+​Line 1 (School Name): 'SHAMMAH AL - WATHEEQ EDUCATIONAL COMPLEX' in bold, uppercase, large font.
+​Line 2 (Address): 'P. O. Box .... WA – UW/R'.
+​Line 3 (Contact): 'Contact: 0245531109'.
+​Line 4 (Location): 'Location: Wa – Tumu Road, Kperisi'.
+​Document Title: Below the address, a shaded grey bar spanning the width of the page containing the text 'LEARNER'S ACADEMIC TERMINAL REPORT'.
+​2. Student Information Section (Below Header):
+​Create a two-column grid.
+​Left Column: Student Name, Admission Number, Class/Form, Term.
+​Right Column: Number on Roll, Position in Class, Average Score, Vacational Date.
+​3. The Academic Progress Table:
+​Columns: Subject, Class Score (30), Exam Score (70), Total Score (100), Grade, Position in Subject, Remarks.
+​Required Row: Ensure 'ARABIC LANGUAGE' is included as a core subject.
+​Total Row: A footer for the table showing the 'Aggregate' score and 'Attendance'.
+​4. Manual Entry & Qualitative Section (Must be fillable, not automatic):
+​Promotion Status: A field labeled 'Promoted to: ________' that allows for manual text entry.
+​Behavioral Rows: Include manual entry boxes for 'Attitude', 'Conduct', and 'Interest'.
+​Remarks: A large section for 'Class Teacher's Remarks' and 'Head Teacher's Remarks'.
+​5. The Grading Key & Financials (Bottom Section):
+​Grading System: A small 3-column table showing the 1–9 grade scale and professional remarks (e.g., 90-100% = 1 - Highly Proficient).
+​BILLS FOR NEXT TERM: A final table with three specific boxes: 'Arrears', 'Next Term Bill', and 'Total', using the 'GH₵' symbol.
+​Signatures: Two distinct signature lines: 'Head Teacher's Signature & Stamp' (bottom left) and 'Class Teacher's Signature' (bottom right).
+​Styling Requirements:
+​Use thin black borders for all tables (border-collapse: collapse).
+​Use a formal font like Arial or Times New Roman.
+​Add a circular placeholder in the bottom-left for a physical stamp
+
+Generate a sample report from this description
