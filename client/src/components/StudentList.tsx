@@ -3,14 +3,7 @@ import {
   useDeleteStudent,
   useSchoolSettings,
 } from "@/hooks/use-students";
-
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
-
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -19,10 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
 import {
   Trash2,
   Users,
@@ -33,9 +24,7 @@ import {
   Table as TableIcon,
   ListOrdered,
 } from "lucide-react";
-
 import { Skeleton } from "@/components/ui/skeleton";
-
 import {
   Document,
   Packer,
@@ -49,7 +38,6 @@ import {
   BorderStyle,
   ShadingType,
 } from "docx";
-
 import { saveAs } from "file-saver";
 import { useEffect, useMemo, useState } from "react";
 
@@ -81,40 +69,22 @@ type StudentRecord = {
   subjects?: SubjectRecord[] | null;
 };
 
+const JHS_SUBJECTS = [
+  "English Language",
+  "Mathematics",
+  "Integrated Science",
+  "Social Studies",
+  "Computing",
+  "Career Technology",
+  "RME",
+  "Ghanaian Language",
+  "Creative Arts & Design",
+];
+
 const DEFAULT_CLASS_SUBJECTS: Record<string, string[]> = {
-  "Basic 7": [
-    "English Language",
-    "Mathematics",
-    "Integrated Science",
-    "Social Studies",
-    "Computing",
-    "Career Technology",
-    "RME",
-    "Ghanaian Language",
-    "Creative Arts & Design",
-  ],
-  "Basic 8": [
-    "English Language",
-    "Mathematics",
-    "Integrated Science",
-    "Social Studies",
-    "Computing",
-    "Career Technology",
-    "RME",
-    "Ghanaian Language",
-    "Creative Arts & Design",
-  ],
-  "Basic 9": [
-    "English Language",
-    "Mathematics",
-    "Integrated Science",
-    "Social Studies",
-    "Computing",
-    "Career Technology",
-    "RME",
-    "Ghanaian Language",
-    "Creative Arts & Design",
-  ],
+  "Basic 7": JHS_SUBJECTS,
+  "Basic 8": JHS_SUBJECTS,
+  "Basic 9": JHS_SUBJECTS,
 };
 
 const CORE_SUBJECTS = new Set([
@@ -129,10 +99,7 @@ function toSafeNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(num) ? num : fallback;
 }
 
-function getGradeAndRemark(finalScore: number): {
-  grade: string;
-  remark: string;
-} {
+function getGradeAndRemark(finalScore: number) {
   if (finalScore >= 80) return { grade: "1", remark: "Highest" };
   if (finalScore >= 70) return { grade: "2", remark: "Higher" };
   if (finalScore >= 65) return { grade: "3", remark: "High" };
@@ -153,15 +120,7 @@ function computeSubject(
   const examScore = Math.max(0, Math.min(70, toSafeNumber(examScoreRaw)));
   const finalScore = Math.round((classScore + examScore) * 10) / 10;
   const { grade, remark } = getGradeAndRemark(finalScore);
-
-  return {
-    name,
-    classScore,
-    examScore,
-    finalScore,
-    grade,
-    remark,
-  };
+  return { name, classScore, examScore, finalScore, grade, remark };
 }
 
 function normalizeStudentSubjects(
@@ -169,7 +128,6 @@ function normalizeStudentSubjects(
   classSubjects: string[],
 ): SubjectRecord[] {
   const existingMap = new Map<string, SubjectRecord>();
-
   for (const subj of student.subjects || []) {
     existingMap.set(subj.name.trim().toLowerCase(), subj);
   }
@@ -208,7 +166,6 @@ function normalizeStudentSubjects(
       found.classScore,
       found.examScore,
     );
-
     return {
       ...computed,
       grade: found.grade && found.grade !== "—" ? found.grade : computed.grade,
@@ -232,51 +189,36 @@ function rankStudents<T extends { averageScore: string | number }>(
 
   return sorted.map((student, index) => {
     const average = toSafeNumber(student.averageScore);
-
     if (previousAverage === null || average !== previousAverage) {
       position = index + 1;
     }
-
     previousAverage = average;
-
     return { ...student, position };
   });
 }
 
 function calculateBECE(subjects?: SubjectRecord[] | null): number | "N/A" {
-  if (!Array.isArray(subjects) || subjects.length === 0) {
-    return "N/A";
-  }
+  if (!Array.isArray(subjects) || subjects.length === 0) return "N/A";
 
-  const completed = subjects.filter((subject) => {
-    const gradeStr = String(subject.grade ?? "").trim();
-    return gradeStr !== "" && gradeStr !== "—" && gradeStr !== "-";
+  const completed = subjects.filter((s) => {
+    const g = String(s.grade ?? "").trim();
+    return g !== "" && g !== "—" && g !== "-";
   });
 
   const coreGrades = completed
-    .filter((subject) =>
-      CORE_SUBJECTS.has(subject.name.trim().toLowerCase()),
-    )
-    .map((subject) => Number(subject.grade))
-    .filter((grade) => Number.isFinite(grade));
+    .filter((s) => CORE_SUBJECTS.has(s.name.trim().toLowerCase()))
+    .map((s) => Number(s.grade))
+    .filter((g) => Number.isFinite(g));
 
   const electiveGrades = completed
-    .filter(
-      (subject) => !CORE_SUBJECTS.has(subject.name.trim().toLowerCase()),
-    )
-    .map((subject) => Number(subject.grade))
-    .filter((grade) => Number.isFinite(grade))
+    .filter((s) => !CORE_SUBJECTS.has(s.name.trim().toLowerCase()))
+    .map((s) => Number(s.grade))
+    .filter((g) => Number.isFinite(g))
     .sort((a, b) => a - b)
     .slice(0, 2);
 
-  if (coreGrades.length < 4 || electiveGrades.length < 2) {
-    return "N/A";
-  }
-
-  return [...coreGrades, ...electiveGrades].reduce(
-    (total, grade) => total + grade,
-    0,
-  );
+  if (coreGrades.length < 4 || electiveGrades.length < 2) return "N/A";
+  return [...coreGrades, ...electiveGrades].reduce((sum, g) => sum + g, 0);
 }
 
 function sanitizeFileName(name: string): string {
@@ -296,19 +238,14 @@ const noBorders = {
   insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "auto" },
   insideVertical: { style: BorderStyle.NONE, size: 0, color: "auto" },
 };
-
-export function StudentList({
+  export function StudentList({
   className,
   onSaveStudentScores,
 }: StudentListProps) {
-  const {
-    data: students,
-    isLoading,
-    isError,
-  } = useStudents(className);
-
+  const { data: students, isLoading, isError } = useStudents(className);
   const { data: settings } = useSchoolSettings();
   const deleteStudent = useDeleteStudent();
+
   const [generating, setGenerating] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "summary">("grid");
@@ -317,13 +254,7 @@ export function StudentList({
   >("finalScore");
 
   const classSubjects = useMemo(() => {
-    const base = DEFAULT_CLASS_SUBJECTS[className] || [
-      "English Language",
-      "Mathematics",
-      "Integrated Science",
-      "Social Studies",
-      "Computing",
-    ];
+    const base = DEFAULT_CLASS_SUBJECTS[className] || JHS_SUBJECTS;
     const seen = new Set(base.map((s) => s.trim().toLowerCase()));
     const extra: string[] = [];
 
@@ -336,7 +267,6 @@ export function StudentList({
         }
       }
     }
-
     return [...base, ...extra];
   }, [className, students]);
 
@@ -357,11 +287,10 @@ export function StudentList({
     setDraftSubjectsByStudent((prev) => {
       const next: Record<number, SubjectRecord[]> = {};
       for (const raw of students as StudentRecord[]) {
-        if (dirtyStudentIds[raw.id] && prev[raw.id]) {
-          next[raw.id] = prev[raw.id];
-        } else {
-          next[raw.id] = normalizeStudentSubjects(raw, classSubjects);
-        }
+        next[raw.id] =
+          dirtyStudentIds[raw.id] && prev[raw.id]
+            ? prev[raw.id]
+            : normalizeStudentSubjects(raw, classSubjects);
       }
       return next;
     });
@@ -373,26 +302,21 @@ export function StudentList({
         draftSubjectsByStudent[student.id] ||
         normalizeStudentSubjects(student, classSubjects);
 
-      const hasAnyInput = dirtyStudentIds[student.id];
-      const totalScore = hasAnyInput
+      const isDirty = Boolean(dirtyStudentIds[student.id]);
+      const totalScore = isDirty
         ? Math.round(
             subjects.reduce((sum, s) => sum + toSafeNumber(s.finalScore), 0) *
               10,
           ) / 10
         : toSafeNumber(student.totalScore);
 
-      const averageScore = hasAnyInput
+      const averageScore = isDirty
         ? subjects.length > 0
           ? totalScore / subjects.length
           : 0
         : toSafeNumber(student.averageScore);
 
-      return {
-        ...student,
-        subjects,
-        totalScore,
-        averageScore,
-      };
+      return { ...student, subjects, totalScore, averageScore };
     });
 
     return rankStudents(list);
@@ -456,7 +380,6 @@ export function StudentList({
 
   const generateWordReports = async () => {
     if (!enrichedStudents.length || generating) return;
-
     setGenerating(true);
 
     try {
@@ -478,19 +401,12 @@ export function StudentList({
             ].map(
               (heading) =>
                 new DocxTableCell({
-                  shading: {
-                    fill: "E0F2F1",
-                    type: ShadingType.CLEAR,
-                  },
+                  shading: { fill: "E0F2F1", type: ShadingType.CLEAR },
                   children: [
                     new Paragraph({
                       alignment: AlignmentType.CENTER,
                       children: [
-                        new TextRun({
-                          text: heading,
-                          bold: true,
-                          size: 18,
-                        }),
+                        new TextRun({ text: heading, bold: true, size: 18 }),
                       ],
                     }),
                   ],
@@ -525,10 +441,7 @@ export function StudentList({
                             ? AlignmentType.LEFT
                             : AlignmentType.CENTER,
                         children: [
-                          new TextRun({
-                            text: String(value),
-                            size: 18,
-                          }),
+                          new TextRun({ text: String(value), size: 18 }),
                         ],
                       }),
                     ],
@@ -550,12 +463,7 @@ export function StudentList({
             {
               properties: {
                 page: {
-                  margin: {
-                    top: 1000,
-                    right: 1000,
-                    bottom: 1000,
-                    left: 1000,
-                  },
+                  margin: { top: 1000, right: 1000, bottom: 1000, left: 1000 },
                 },
               },
               children: [
@@ -570,7 +478,6 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   spacing: { after: 100 },
@@ -582,7 +489,6 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   spacing: { after: 300 },
@@ -593,7 +499,6 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 new Paragraph({
                   spacing: { after: 150 },
                   children: [
@@ -604,7 +509,6 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 new Paragraph({
                   spacing: { after: 250 },
                   children: [
@@ -615,20 +519,12 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 new DocxTable({
-                  width: {
-                    size: 100,
-                    type: WidthType.PERCENTAGE,
-                  },
+                  width: { size: 100, type: WidthType.PERCENTAGE },
                   rows: subjectRows,
                 }),
-
                 new Paragraph({
-                  spacing: {
-                    before: 250,
-                    after: 100,
-                  },
+                  spacing: { before: 250, after: 100 },
                   children: [
                     new TextRun({
                       text: "ACADEMIC SUMMARY",
@@ -637,26 +533,17 @@ export function StudentList({
                     }),
                   ],
                 }),
-
                 ...summaryRows.map(
                   (item) =>
                     new Paragraph({
                       spacing: { after: 80 },
                       children: [
-                        new TextRun({
-                          text: item,
-                          bold: true,
-                          size: 20,
-                        }),
+                        new TextRun({ text: item, bold: true, size: 20 }),
                       ],
                     }),
                 ),
-
                 new DocxTable({
-                  width: {
-                    size: 100,
-                    type: WidthType.PERCENTAGE,
-                  },
+                  width: { size: 100, type: WidthType.PERCENTAGE },
                   borders: noBorders,
                   rows: [
                     new DocxTableRow({
@@ -683,355 +570,6 @@ export function StudentList({
                             }),
                           ],
                         }),
-                        new DocxTableCell({
-                          borders: noBorders,
-                          children: [
-                            new Paragraph({
-                              alignment: AlignmentType.RIGHT,
-                              spacing: { before: 700, after: 100 },
-                              children: [
-                                new TextRun({
-                                  text: "________________________",
-                                  size: 20,
-                                }),
-                              ],
-                            }),
-                            new Paragraph({
-                              alignment: AlignmentType.RIGHT,
-                              children: [
-                                new TextRun({
-                                  text: "Headteacher Signature",
-                                  size: 18,
-                       ts.length
-          : 0
-        : toSafeNumber(student.averageScore);
-
-      return {
-        ...student,
-        subjects,
-        totalScore,
-        averageScore,
-      };
-    });
-
-    return rankStudents(list);
-  }, [students, draftSubjectsByStudent, dirtyStudentIds, classSubjects]);
-
-  const handleScoreChange = (
-    studentId: number,
-    subjectName: string,
-    rawValue: string,
-  ) => {
-    const numeric = rawValue === "" ? 0 : Math.max(0, toSafeNumber(rawValue));
-
-    setDraftSubjectsByStudent((prev) => {
-      const currentList = prev[studentId] || [];
-      const updatedList = currentList.map((subj) => {
-        if (subj.name !== subjectName) return subj;
-
-        let nextClass = subj.classScore;
-        let nextExam = subj.examScore;
-
-        if (scoreField === "classScore") {
-          nextClass = Math.min(30, numeric);
-        } else if (scoreField === "examScore") {
-          nextExam = Math.min(70, numeric);
-        } else {
-          // Editing combined Final (/100): keep classScore up to 30 and put remainder in examScore up to 70
-          nextClass = Math.min(30, subj.classScore);
-          nextExam = Math.max(0, Math.min(70, numeric - nextClass));
-        }
-
-        const computed = computeSubject(subjectName, nextClass, nextExam);
-        return {
-          ...computed,
-          finalScore:
-            scoreField === "finalScore"
-              ? Math.min(100, numeric)
-              : computed.finalScore,
-        };
-      });
-
-      return { ...prev, [studentId]: updatedList };
-    });
-
-    setDirtyStudentIds((prev) => ({ ...prev, [studentId]: true }));
-  };
-
-  const handleSaveRow = async (student: (typeof enrichedStudents)[number]) => {
-    if (!onSaveStudentScores) return;
-    setSavingId(student.id);
-    try {
-      await onSaveStudentScores({
-        studentId: student.id,
-        subjects: student.subjects,
-        totalScore: student.totalScore,
-        averageScore: Number(student.averageScore.toFixed(2)),
-      });
-      setDirtyStudentIds((prev) => ({ ...prev, [student.id]: false }));
-    } finally {
-      setSavingId(null);
-    }
-  };
-
-  const generateWordReports = async () => {
-    if (!enrichedStudents.length || generating) return;
-
-    setGenerating(true);
-
-    try {
-      for (const student of enrichedStudents) {
-        const subjects = Array.isArray(student.subjects)
-          ? student.subjects
-          : [];
-
-        const subjectRows = [
-          new DocxTableRow({
-            tableHeader: true,
-            children: [
-              "Subject",
-              "Class /30",
-              "Exam /70",
-              "Final",
-              "Grade",
-              "Remark",
-            ].map(
-              (heading) =>
-                new DocxTableCell({
-                  shading: {
-                    fill: "E0F2F1",
-                    type: ShadingType.CLEAR,
-                  },
-                  children: [
-                    new Paragraph({
-                      alignment: AlignmentType.CENTER,
-                      children: [
-                        new TextRun({
-                          text: heading,
-                          bold: true,
-                          size: 18,
-                        }),
-                      ],
-                    }),
-                  ],
-                }),
-            ),
-          }),
-          ...subjects.map((subject) => {
-            const isUnscored =
-              !subject.grade ||
-              subject.grade.trim() === "—" ||
-              subject.grade.trim() === "-";
-
-            const rowValues = [
-              subject.name,
-              isUnscored
-                ? "—"
-                : toSafeNumber(subject.classScore).toFixed(1),
-              isUnscored ? "—" : toSafeNumber(subject.examScore).toFixed(1),
-              isUnscored ? "—" : String(toSafeNumber(subject.finalScore)),
-              subject.grade?.trim() || "—",
-              subject.remark?.trim() || "—",
-            ];
-
-            return new DocxTableRow({
-              children: rowValues.map(
-                (value, index) =>
-                  new DocxTableCell({
-                    children: [
-                      new Paragraph({
-                        alignment:
-                          index === 0 || index === 5
-                            ? AlignmentType.LEFT
-                            : AlignmentType.CENTER,
-                        children: [
-                          new TextRun({
-                            text: String(value),
-                            size: 18,
-                          }),
-                        ],
-                      }),
-                    ],
-                  }),
-              ),
-            });
-          }),
-        ];
-
-        const summaryRows = [
-          `Total Final Score: ${toSafeNumber(student.totalScore)}`,
-          `Average: ${toSafeNumber(student.averageScore).toFixed(2)}`,
-          `BECE Best 6: ${calculateBECE(subjects)}`,
-          `Class Position: ${student.position}`,
-        ];
-
-        const report = new Document({
-          sections: [
-            {
-              properties: {
-                page: {
-                  margin: {
-                    top: 1000,
-                    right: 1000,
-                    bottom: 1000,
-                    left: 1000,
-                  },
-                },
-              },
-              children: [
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { after: 100 },
-                  children: [
-                    new TextRun({
-                      text: settings?.schoolName || "SCHOOL NAME",
-                      bold: true,
-                      size: 32,
-                    }),
-                  ],
-                }),
-
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { after: 100 },
-                  children: [
-                    new TextRun({
-                      text: "STUDENT TERM REPORT CARD",
-                      bold: true,
-                      size: 24,
-                    }),
-                  ],
-                }),
-
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  spacing: { after: 300 },
-                  children: [
-                    new TextRun({
-                      text: `Academic Year: ${settings?.academicYear || "________"}    Term: ${settings?.term || "________"}`,
-                      size: 20,
-                    }),
-                  ],
-                }),
-
-                new Paragraph({
-                  spacing: { after: 150 },
-                  children: [
-                    new TextRun({
-                      text: `Student Name: ${student.name}`,
-                      bold: true,
-                      size: 22,
-                    }),
-                  ],
-                }),
-
-                new Paragraph({
-                  spacing: { after: 250 },
-                  children: [
-                    new TextRun({
-                      text: `Class: ${student.className || className}`,
-                      bold: true,
-                      size: 22,
-                    }),
-                  ],
-                }),
-
-                new DocxTable({
-                  width: {
-                    size: 100,
-                    type: WidthType.PERCENTAGE,
-                  },
-                  rows: subjectRows,
-                }),
-
-                new Paragraph({
-                  spacing: {
-                    before: 250,
-                    after: 100,
-                  },
-                  children: [
-                    new TextRun({
-                      text: "ACADEMIC SUMMARY",
-                      bold: true,
-                      size: 22,
-                    }),
-                  ],
-                }),
-
-                ...summaryRows.map(
-                  (item) =>
-                    new Paragraph({
-                      spacing: { after: 80 },
-                      children: [
-                        new TextRun({
-                          text: item,
-                          bold: true,
-                          size: 20,
-                        }),
-                      ],
-                    }),
-                ),
-
-                new DocxTable({
-                  width: {
-                    size: 100,
-                    type: WidthType.PERCENTAGE,
-                  },
-                  borders: noBorders,
-                  rows: [
-                    new DocxTableRow({
-                      children: [
-                        new DocxTableCell({
-                          borders: noBorders,
-                          children: [
-                            new Paragraph({
-                              spacing: { before: 700, after: 100 },
-                              children: [
-                                new TextRun({
-                                  text: "________________________",
-                                  size: 20,
-                                }),
-                              ],
-                            }),
-                            new Paragraph({
-                              children: [
-                                new TextRun({
-                                  text: "Class Teacher Signature",
-                                  size: 18,
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                        new DocxTableCell({
-                          borders: noBorders,
-                          children: [
-                            new Paragraph({
-                              alignment: AlignmentType.RIGHT,
-                              spacing: { before: 700, after: 100 },
-                              children: [
-                                new TextRun({
-                                  text: "________________________",
-                                  size: 20,
-                                }),
-                              ],
-                            }),
-                            new Paragraph({
-                              alignment: AlignmentType.RIGHT,
-                              children: [
-                                new TextRun({
-                                  text: "Headteacher Signature",
-                                  size: 18,
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                  ],
-                }),
-
                         new DocxTableCell({
                           borders: noBorders,
                           children: [
@@ -1066,9 +604,7 @@ export function StudentList({
         });
 
         const blob = await Packer.toBlob(report);
-
         saveAs(blob, `${sanitizeFileName(student.name)}_Report.docx`);
-
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
     } catch (error) {
@@ -1078,8 +614,7 @@ export function StudentList({
       setGenerating(false);
     }
   };
-
-  if (isLoading) {
+        if (isLoading) {
     return (
       <Card>
         <CardHeader>
@@ -1111,24 +646,61 @@ export function StudentList({
     );
   }
 
-  const studentsWithPositions = rankStudents(
-    (students || []) as StudentRecord[],
-  );
-
   return (
     <Card className="flex h-full flex-col">
       <CardHeader className="pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="text-xl sm:text-2xl">
-              {className} Academic Registry
+              {className} Academic Registry & Scores Grid
             </CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              Ranked by average score. Reports use School Settings.
+              Enter and review scores across all {classSubjects.length} subjects
+              for {className}.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border p-0.5">
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "grid" ? "default" : "ghost"}
+                onClick={() => setViewMode("grid")}
+                className="gap-1.5"
+              >
+                <TableIcon className="h-3.5 w-3.5" />
+                Scores Grid
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "summary" ? "default" : "ghost"}
+                onClick={() => setViewMode("summary")}
+                className="gap-1.5"
+              >
+                <ListOrdered className="h-3.5 w-3.5" />
+                Rankings
+              </Button>
+            </div>
+
+            {viewMode === "grid" && students?.length ? (
+              <select
+                aria-label="Score input column"
+                value={scoreField}
+                onChange={(e) =>
+                  setScoreField(
+                    e.target.value as "finalScore" | "classScore" | "examScore",
+                  )
+                }
+                className="h-8 rounded-md border bg-background px-2.5 text-xs font-medium"
+              >
+                <option value="finalScore">Input: Final (/100)</option>
+                <option value="classScore">Input: Class (/30)</option>
+                <option value="examScore">Input: Exam (/70)</option>
+              </select>
+            ) : null}
+
             {students?.length ? (
               <Button
                 size="sm"
@@ -1145,7 +717,7 @@ export function StudentList({
               </Button>
             ) : null}
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-sm font-bold">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-sm font-bold">
               {students?.length || 0}
             </div>
           </div>
@@ -1159,8 +731,151 @@ export function StudentList({
             <h3 className="text-xl font-bold">No students in {className}</h3>
             <p className="mt-2 max-w-xs text-sm text-muted-foreground">
               Register students in this class to build its academic registry
-              and generate reports.
+              and enter subject scores.
             </p>
+          </div>
+        ) : viewMode === "grid" ? (
+          <div className="overflow-x-auto rounded-2xl border">
+            <Table>
+              <TableHeader className="bg-muted/30">
+                <TableRow>
+                  <TableHead className="sticky left-0 z-10 min-w-[180px] bg-muted/95">
+                    Student Name
+                  </TableHead>
+                  {classSubjects.map((subjectName) => (
+                    <TableHead
+                      key={subjectName}
+                      className="min-w-[105px] text-center"
+                    >
+                      {subjectName}
+                    </TableHead>
+                  ))}
+                  <TableHead className="min-w-[80px] text-right">
+                    Total
+                  </TableHead>
+                  <TableHead className="min-w-[85px] text-right">
+                    Average
+                  </TableHead>
+                  <TableHead className="min-w-[80px] text-center">
+                    Pos
+                  </TableHead>
+                  <TableHead className="min-w-[90px] text-center">
+                    Actions
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {enrichedStudents.map((student) => {
+                  const subjectMap = new Map(
+                    student.subjects.map((s) => [s.name, s]),
+                  );
+                  const isDirty = Boolean(dirtyStudentIds[student.id]);
+
+                  return (
+                    <TableRow key={student.id}>
+                      <TableCell className="sticky left-0 z-10 bg-background font-medium">
+                        {student.name}
+                      </TableCell>
+
+                      {classSubjects.map((subjectName) => {
+                        const subj = subjectMap.get(subjectName);
+                        const val =
+                          scoreField === "classScore"
+                            ? subj?.classScore ?? 0
+                            : scoreField === "examScore"
+                              ? subj?.examScore ?? 0
+                              : subj?.finalScore ?? 0;
+
+                        return (
+                          <TableCell
+                            key={subjectName}
+                            className="p-1.5 text-center"
+                          >
+                            <Input
+                              type="number"
+                              min={0}
+                              max={
+                                scoreField === "classScore"
+                                  ? 30
+                                  : scoreField === "examScore"
+                                    ? 70
+                                    : 100
+                              }
+                              step="any"
+                              value={
+                                val === 0 && subj?.grade === "—" ? "" : val
+                              }
+                              placeholder="—"
+                              aria-label={`${student.name} ${subjectName}`}
+                              onChange={(e) =>
+                                handleScoreChange(
+                                  student.id,
+                                  subjectName,
+                                  e.target.value,
+                                )
+                              }
+                              className="mx-auto h-8 w-20 text-center text-xs tabular-nums"
+                            />
+                          </TableCell>
+                        );
+                      })}
+
+                      <TableCell className="text-right font-medium tabular-nums">
+                        {toSafeNumber(student.totalScore)}
+                      </TableCell>
+
+                      <TableCell className="text-right font-semibold tabular-nums">
+                        {toSafeNumber(student.averageScore).toFixed(2)}
+                      </TableCell>
+
+                      <TableCell className="text-center font-bold text-primary">
+                        {student.position}
+                      </TableCell>
+
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          {onSaveStudentScores ? (
+                            <Button
+                              size="icon"
+                              variant={isDirty ? "default" : "ghost"}
+                              className="h-8 w-8"
+                              title="Save row scores"
+                              disabled={!isDirty || savingId === student.id}
+                              onClick={() => handleSaveRow(student)}
+                            >
+                              {savingId === student.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Save className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                          ) : null}
+
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            title="Delete student"
+                            disabled={deleteStudent.isPending}
+                            onClick={() => {
+                              const confirmed = window.confirm(
+                                `Delete ${student.name} from ${className}? This cannot be undone.`,
+                              );
+                              if (confirmed) {
+                                deleteStudent.mutate(student.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-2xl border">
@@ -1176,24 +891,20 @@ export function StudentList({
               </TableHeader>
 
               <TableBody>
-                {studentsWithPositions.map((student) => (
+                {enrichedStudents.map((student) => (
                   <TableRow key={student.id}>
                     <TableCell className="text-center font-bold text-primary">
                       {student.position}
                     </TableCell>
-
                     <TableCell className="font-medium">
                       {student.name}
                     </TableCell>
-
                     <TableCell className="text-right">
                       {toSafeNumber(student.totalScore)}
                     </TableCell>
-
                     <TableCell className="text-right font-semibold">
                       {toSafeNumber(student.averageScore).toFixed(2)}
                     </TableCell>
-
                     <TableCell className="text-center">
                       <Button
                         size="icon"
@@ -1205,7 +916,6 @@ export function StudentList({
                           const confirmed = window.confirm(
                             `Delete ${student.name} from ${className}? This cannot be undone.`,
                           );
-
                           if (confirmed) {
                             deleteStudent.mutate(student.id);
                           }
@@ -1223,4 +933,5 @@ export function StudentList({
       </CardContent>
     </Card>
   );
-}
+        }
+          
