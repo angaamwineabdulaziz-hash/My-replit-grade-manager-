@@ -699,47 +699,25 @@ export function StudentList({
                                 new TextRun({
                                   text: "________________________",
                                   size: 20,
-                                children: [
-                        new TextRun({
-                          text: item,
-                          bold: true,
-                          size: 20,
-                        }),
-                      ],
-                    }),
-                ),
-
-                new DocxTable({
-                  width: {
-                    size: 100,
-                    type: WidthType.PERCENTAGE,
-                  },
-                  borders: noBorders,
-                  rows: [
-                    new DocxTableRow({
-                      children: [
-                        new DocxTableCell({
-                          borders: noBorders,
-                          children: [
-                            new Paragraph({
-                              spacing: { before: 700, after: 100 },
-                              children: [
-                                new TextRun({
-                                  text: "________________________",
-                                  size: 20,
                                 }),
                               ],
                             }),
                             new Paragraph({
+                              alignment: AlignmentType.RIGHT,
                               children: [
                                 new TextRun({
-                                  text: "Class Teacher Signature",
+                                  text: "Headteacher Signature",
                                   size: 18,
                                 }),
                               ],
                             }),
                           ],
                         }),
+                      ],
+                    }),
+                  ],
+                }),
+
                         new DocxTableCell({
                           borders: noBorders,
                           children: [
