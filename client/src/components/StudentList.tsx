@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import {
   Trash2,
@@ -28,6 +29,9 @@ import {
   AlertCircle,
   FileDown,
   Loader2,
+  Save,
+  Table as TableIcon,
+  ListOrdered,
 } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,10 +51,16 @@ import {
 } from "docx";
 
 import { saveAs } from "file-saver";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface StudentListProps {
   className: string;
+  onSaveStudentScores?: (payload: {
+    studentId: number;
+    subjects: SubjectRecord[];
+    totalScore: number;
+    averageScore: number;
+  }) => Promise<void> | void;
 }
 
 type SubjectRecord = {
@@ -71,6 +81,44 @@ type StudentRecord = {
   subjects?: SubjectRecord[] | null;
 };
 
+// Default subjects by class; also automatically merges any extra subjects
+// already present on the class's student records.
+const DEFAULT_CLASS_SUBJECTS: Record<string, string[]> = {
+  "Basic 7": [
+    "English Language",
+    "Mathematics",
+    "Integrated Science",
+    "Social Studies",
+    "Computing",
+    "Career Technology",
+    "RME",
+    "Ghanaian Language",
+    "Creative Arts & Design",
+  ],
+  "Basic 8": [
+    "English Language",
+    "Mathematics",
+    "Integrated Science",
+    "Social Studies",
+    "Computing",
+    "Career Technology",
+    "RME",
+    "Ghanaian Language",
+    "Creative Arts & Design",
+  ],
+  "Basic 9": [
+    "English Language",
+    "Mathematics",
+    "Integrated Science",
+    "Social Studies",
+    "Computing",
+    "Career Technology",
+    "RME",
+    "Ghanaian Language",
+    "Creative Arts & Design",
+  ],
+};
+
 const CORE_SUBJECTS = new Set([
   "english language",
   "mathematics",
@@ -81,6 +129,96 @@ const CORE_SUBJECTS = new Set([
 function toSafeNumber(value: unknown, fallback = 0): number {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
+}
+
+function getGradeAndRemark(finalScore: number): {
+  grade: string;
+  remark: string;
+} {
+  if (finalScore >= 80) return { grade: "1", remark: "Highest" };
+  if (finalScore >= 70) return { grade: "2", remark: "Higher" };
+  if (finalScore >= 65) return { grade: "3", remark: "High" };
+  if (finalScore >= 60) return { grade: "4", remark: "High Average" };
+  if (finalScore >= 55) return { grade: "5", remark: "Average" };
+  if (finalScore >= 50) return { grade: "6", remark: "Low Average" };
+  if (finalScore >= 40) return { grade: "7", remark: "Low" };
+  if (finalScore >= 35) return { grade: "8", remark: "Lower" };
+  return { grade: "9", remark: "Lowest" };
+}
+
+function computeSubject(
+  name: string,
+  classScoreRaw: number,
+  examScoreRaw: number,
+): SubjectRecord {
+  const classScore = Math.max(0, Math.min(30, toSafeNumber(classScoreRaw)));
+  // Assuming examScoreRaw is out of 70 (or raw out of 100 scaled to 70 if > 70)
+  const examScore = Math.max(0, Math.min(70, toSafeNumber(examScoreRaw)));
+  const finalScore = Math.round((classScore + examScore) * 10) / 10;
+  const { grade, remark } = getGradeAndRemark(finalScore);
+
+  return {
+    name,
+    classScore,
+    examScore,
+    finalScore,
+    grade,
+    remark,
+  };
+}
+
+function normalizeStudentSubjects(
+  student: StudentRecord,
+  classSubjects: string[],
+): SubjectRecord[] {
+  const existingMap = new Map<string, SubjectRecord>();
+
+  for (const subj of student.subjects || []) {
+    existingMap.set(subj.name.trim().toLowerCase(), subj);
+  }
+
+  return classSubjects.map((subjectName) => {
+    const found = existingMap.get(subjectName.trim().toLowerCase());
+    if (!found) {
+      return {
+        name: subjectName,
+        classScore: 0,
+        examScore: 0,
+        finalScore: 0,
+        grade: "—",
+        remark: "—",
+      };
+    }
+
+    const hasScore =
+      toSafeNumber(found.classScore) > 0 ||
+      toSafeNumber(found.examScore) > 0 ||
+      toSafeNumber(found.finalScore) > 0;
+
+    if (!hasScore && (!found.grade || found.grade === "—")) {
+      return {
+        name: subjectName,
+        classScore: 0,
+        examScore: 0,
+        finalScore: 0,
+        grade: "—",
+        remark: "—",
+      };
+    }
+
+    const computed = computeSubject(
+      subjectName,
+      found.classScore,
+      found.examScore,
+    );
+
+    return {
+      ...computed,
+      grade: found.grade && found.grade !== "—" ? found.grade : computed.grade,
+      remark:
+        found.remark && found.remark !== "—" ? found.remark : computed.remark,
+    };
+  });
 }
 
 function rankStudents<T extends { averageScore: string | number }>(
@@ -162,7 +300,10 @@ const noBorders = {
   insideVertical: { style: BorderStyle.NONE, size: 0, color: "auto" },
 };
 
-export function StudentList({ className }: StudentListProps) {
+export function StudentList({
+  className,
+  onSaveStudentScores,
+}: StudentListProps) {
   const {
     data: students,
     isLoading,
@@ -172,16 +313,160 @@ export function StudentList({ className }: StudentListProps) {
   const { data: settings } = useSchoolSettings();
   const deleteStudent = useDeleteStudent();
   const [generating, setGenerating] = useState(false);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<"grid" | "summary">("grid");
+  const [scoreField, setScoreField] = useState<"finalScore" | "classScore" | "examScore">(
+    "finalScore",
+  );
+
+  // Build full list of subjects for this class
+  const classSubjects = useMemo(() => {
+    const base = DEFAULT_CLASS_SUBJECTS[className] || [
+      "English Language",
+      "Mathematics",
+      "Integrated Science",
+      "Social Studies",
+      "Computing",
+    ];
+    const seen = new Set(base.map((s) => s.trim().toLowerCase()));
+    const extra: string[] = [];
+
+    for (const st of (students as StudentRecord[] | undefined) || []) {
+      for (const subj of st.subjects || []) {
+        const key = subj.name?.trim().toLowerCase();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          extra.push(subj.name.trim());
+        }
+      }
+    }
+
+    return [...base, ...extra];
+  }, [className, students]);
+
+  // Local editable rows keyed by student.id
+  const [draftSubjectsByStudent, setDraftSubjectsByStudent] = useState<
+    Record<number, SubjectRecord[]>
+  >({});
+  const [dirtyStudentIds, setDirtyStudentIds] = useState<Record<number, boolean>>(
+    {},
+  );
+
+  useEffect(() => {
+    if (!students?.length) {
+      setDraftSubjectsByStudent({});
+      setDirtyStudentIds({});
+      return;
+    }
+
+    setDraftSubjectsByStudent((prev) => {
+      const next: Record<number, SubjectRecord[]> = {};
+      for (const raw of students as StudentRecord[]) {
+        if (dirtyStudentIds[raw.id] && prev[raw.id]) {
+          next[raw.id] = prev[raw.id];
+        } else {
+          next[raw.id] = normalizeStudentSubjects(raw, classSubjects);
+        }
+      }
+      return next;
+    });
+  }, [students, classSubjects, dirtyStudentIds]);
+
+  const enrichedStudents = useMemo(() => {
+    const list = ((students || []) as StudentRecord[]).map((student) => {
+      const subjects =
+        draftSubjectsByStudent[student.id] ||
+        normalizeStudentSubjects(student, classSubjects);
+
+      const hasAnyInput = dirtyStudentIds[student.id];
+      const totalScore = hasAnyInput
+        ? Math.round(
+            subjects.reduce((sum, s) => sum + toSafeNumber(s.finalScore), 0) *
+              10,
+          ) / 10
+        : toSafeNumber(student.totalScore);
+
+      const averageScore = hasAnyInput
+        ? subjects.length > 0
+          ? totalScore / subjects.length
+          : 0
+        : toSafeNumber(student.averageScore);
+
+      return {
+        ...student,
+        subjects,
+        totalScore,
+        averageScore,
+      };
+    });
+
+    return rankStudents(list);
+  }, [students, draftSubjectsByStudent, dirtyStudentIds, classSubjects]);
+
+  const handleScoreChange = (
+    studentId: number,
+    subjectName: string,
+    rawValue: string,
+  ) => {
+    const numeric = rawValue === "" ? 0 : Math.max(0, toSafeNumber(rawValue));
+
+    setDraftSubjectsByStudent((prev) => {
+      const currentList = prev[studentId] || [];
+      const updatedList = currentList.map((subj) => {
+        if (subj.name !== subjectName) return subj;
+
+        let nextClass = subj.classScore;
+        let nextExam = subj.examScore;
+
+        if (scoreField === "classScore") {
+          nextClass = Math.min(30, numeric);
+        } else if (scoreField === "examScore") {
+          nextExam = Math.min(70, numeric);
+        } else {
+          // Editing combined Final (/100): keep classScore up to 30 and put remainder in examScore up to 70
+          nextClass = Math.min(30, subj.classScore);
+          nextExam = Math.max(0, Math.min(70, numeric - nextClass));
+        }
+
+        const computed = computeSubject(subjectName, nextClass, nextExam);
+        return {
+          ...computed,
+          finalScore:
+            scoreField === "finalScore"
+              ? Math.min(100, numeric)
+              : computed.finalScore,
+        };
+      });
+
+      return { ...prev, [studentId]: updatedList };
+    });
+
+    setDirtyStudentIds((prev) => ({ ...prev, [studentId]: true }));
+  };
+
+  const handleSaveRow = async (student: (typeof enrichedStudents)[number]) => {
+    if (!onSaveStudentScores) return;
+    setSavingId(student.id);
+    try {
+      await onSaveStudentScores({
+        studentId: student.id,
+        subjects: student.subjects,
+        totalScore: student.totalScore,
+        averageScore: Number(student.averageScore.toFixed(2)),
+      });
+      setDirtyStudentIds((prev) => ({ ...prev, [student.id]: false }));
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   const generateWordReports = async () => {
-    if (!students?.length || generating) return;
+    if (!enrichedStudents.length || generating) return;
 
     setGenerating(true);
 
     try {
-      const rankedStudents = rankStudents(students as StudentRecord[]);
-
-      for (const student of rankedStudents) {
+      for (const student of enrichedStudents) {
         const subjects = Array.isArray(student.subjects)
           ? student.subjects
           : [];
@@ -229,8 +514,6 @@ export function StudentList({ className }: StudentListProps) {
               isUnscored
                 ? "—"
                 : toSafeNumber(subject.classScore).toFixed(1),
-              // Note: If subject.examScore is raw out of 100 instead of already out of 70,
-              // change to: (toSafeNumber(subject.examScore) * 0.7).toFixed(1)
               isUnscored ? "—" : toSafeNumber(subject.examScore).toFixed(1),
               isUnscored ? "—" : String(toSafeNumber(subject.finalScore)),
               subject.grade?.trim() || "—",
@@ -366,6 +649,57 @@ export function StudentList({ className }: StudentListProps) {
                     new Paragraph({
                       spacing: { after: 80 },
                       children: [
+                        new TextRun({
+                          text: item,
+                          bold: true,
+                          size: 20,
+                        }),
+                      ],
+                    }),
+                ),
+
+                new DocxTable({
+                  width: {
+                    size: 100,
+                    type: WidthType.PERCENTAGE,
+                  },
+                  borders: noBorders,
+                  rows: [
+                    new DocxTableRow({
+                      children: [
+                        new DocxTableCell({
+                          borders: noBorders,
+                          children: [
+                            new Paragraph({
+                              spacing: { before: 700, after: 100 },
+                              children: [
+                                new TextRun({
+                                  text: "________________________",
+                                  size: 20,
+                                }),
+                              ],
+                            }),
+                            new Paragraph({
+                              children: [
+                                new TextRun({
+                                  text: "Class Teacher Signature",
+                                  size: 18,
+                                }),
+                              ],
+                            }),
+                          ],
+                        }),
+                        new DocxTableCell({
+                          borders: noBorders,
+                          children: [
+                            new Paragraph({
+                              alignment: AlignmentType.RIGHT,
+                              spacing: { before: 700, after: 100 },
+                              children: [
+                                new TextRun({
+                                  text: "________________________",
+                                  size: 20,
+                                children: [
                         new TextRun({
                           text: item,
                           bold: true,
