@@ -212,7 +212,7 @@ export function StudentList({ selectedClass }: StudentListProps) {
     const passPercent = totalStudents > 0 ? ((totalPassed / totalStudents) * 100).toFixed(1) : "0.0";
     const failPercent = totalStudents > 0 ? ((totalFailed / totalStudents) * 100).toFixed(1) : "0.0";
 
-    const subjectAbbr: Record<string, string> = {
+    const subjectAbbr: Record<string, string> = {"ICT": "Computing",
       "English Language": "Eng Lang",
       "Mathematics": "Math",
       "Integrated Science": "Int. Sci",
@@ -273,16 +273,18 @@ export function StudentList({ selectedClass }: StudentListProps) {
     const studentRows = studentsWithPos.map((student, rowIndex) => {
       const hasGrades = student.subjects.some((s: Subject) => s.grade !== "—");
       const subjectGrades = allSubjectNames.map(name => {
-        const subject = student.subjects.find((s: Subject) => s.name === name);
-        return subject?.grade && subject.grade !== "—" ? subject.grade : "—";
-      });
+  const subject = student.subjects.find((s: Subject) => s.name === name);
+  return subject && subject.grade !== "—"
+    ? Number(subject.finalScore).toFixed(2)
+    : "—";
+});
       const overallGrade = hasGrades
         ? gradeRemarkFor(Number(student.averageScore)).grade
         : "—";
 
       return makeSummaryRow([
         student.position.toString(),
-        student.name,
+        student.name === "ICT" ? "Computing" : name,
         Number(student.averageScore).toFixed(2),
         overallGrade,
         ...subjectGrades,
