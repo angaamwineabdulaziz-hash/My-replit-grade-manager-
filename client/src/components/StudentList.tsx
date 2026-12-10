@@ -263,12 +263,12 @@ export function StudentList({ selectedClass }: StudentListProps) {
       ...allSubjectNames.map(name => subjectAbbr[name] || name),
     ];
     const studentColumnWidths = [
-      5,
-      20,
-      8,
-      9,
-      ...allSubjectNames.map(() => 58 / Math.max(allSubjectNames.length, 1)),
-    ];
+  6,
+  25,
+  10,
+  11,
+  ...allSubjectNames.map(() => 48 / Math.max(allSubjectNames.length, 1)),
+];
     const studentHeaderRow = makeSummaryRow(studentHeaders, studentColumnWidths, true);
     const studentRows = studentsWithPos.map((student, rowIndex) => {
       const hasGrades = student.subjects.some((s: Subject) => s.grade !== "—");
