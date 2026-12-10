@@ -311,7 +311,7 @@ export function StudentList({ selectedClass }: StudentListProps) {
         : "—";
 
       return makeSummaryRow([
-        name,
+        name === "ICT" ? "Computing" : name,
         assessed.toString(),
         passed.toString(),
         passRate,
