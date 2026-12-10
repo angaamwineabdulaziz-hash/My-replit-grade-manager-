@@ -485,7 +485,7 @@ export function StudentList({ selectedClass }: StudentListProps) {
         ...student.subjects.map((s, idx) => {
           const isBlank = s.grade === "—";
           const vals = [
-            s.name,
+            s.name === "ICT" ? "Computing" : s.name,
             isBlank ? "—" : s.classScore.toString(),
             isBlank ? "—" : (s.examScore * 0.7).toFixed(1),
             isBlank ? "—" : s.finalScore.toString(),
