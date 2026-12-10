@@ -284,7 +284,7 @@ export function StudentList({ selectedClass }: StudentListProps) {
 
       return makeSummaryRow([
         student.position.toString(),
-        student.name === "ICT" ? "Computing" : name,
+        student.name,
         Number(student.averageScore).toFixed(2),
         overallGrade,
         ...subjectGrades,
