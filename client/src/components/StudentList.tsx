@@ -259,7 +259,7 @@ export function StudentList({ selectedClass }: StudentListProps) {
       "Pos",
       "Student Name",
       "Average",
-      "Overall Grade",
+      "Aggregate",
       ...allSubjectNames.map(name => subjectAbbr[name] || name),
     ];
     const studentColumnWidths = [
@@ -278,15 +278,13 @@ export function StudentList({ selectedClass }: StudentListProps) {
     ? Number(subject.finalScore).toFixed(2)
     : "—";
 });
-      const overallGrade = hasGrades
-        ? gradeRemarkFor(Number(student.averageScore)).grade
-        : "—";
+      const aggregate = calculateBECE(student.subjects);
 
       return makeSummaryRow([
         student.position.toString(),
         student.name,
         Number(student.averageScore).toFixed(2),
-        overallGrade,
+        String(aggregate),
         ...subjectGrades,
       ], studentColumnWidths, false, rowIndex);
     });
